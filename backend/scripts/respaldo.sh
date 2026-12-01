@@ -42,10 +42,20 @@ if [ "$TABLAS" -lt 1 ]; then
   echo "La copia no trae tablas: algo salió mal." >&2
   exit 1
 fi
-for t in users games classes; do
+# Solo nombres de tablas (sin datos): sirve para ver si a producción le falta una migración
+NOMBRES="$(pg_restore --list "$DUMP" | grep ' TABLE public ' | awk '{for (i = 1; i < NF; i++) if ($i == "public") { print $(i + 1); break }}' | sort | paste -sd ' ' -)"
+echo "Tablas: $NOMBRES"
+# Las tablas base deben estar siempre: si no, la cadena apunta a otra base
+for t in users games; do
   if ! pg_restore --list "$DUMP" | grep -qE " TABLE public $t( |$)"; then
-    echo "Falta la tabla '$t' en la copia." >&2
+    echo "Falta la tabla '$t' en la copia: ¿DATABASE_URL apunta a la base correcta?" >&2
     exit 1
+  fi
+done
+# Tablas de migraciones más nuevas: si faltan, se avisa pero la copia se guarda igual
+for t in classes class_members email_verifications password_resets recovery_codes; do
+  if ! pg_restore --list "$DUMP" | grep -qE " TABLE public $t( |$)"; then
+    echo "::warning::Falta la tabla '$t': parece que no se corrieron todas las migraciones (npm run migrate)."
   fi
 done
 

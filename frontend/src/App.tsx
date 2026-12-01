@@ -76,7 +76,10 @@ function App() {
     if (!authReady) return;
     if (!ludoInicialRef.current) {
       ludoInicialRef.current = true;
-      if (mode && !ruta.ludo) return navigate(`${base(user)}/ludo`, { replace: true });
+      if (mode && !ruta.ludo) {
+        navigate(`${base(user)}/ludo`, { replace: true });
+        return;
+      }
     }
     if (ruta.ludo && !mode && user) chooseMode(user.role === "docente" ? "engineer" : "student");
   }, [authReady, ruta.ludo]); // eslint-disable-line react-hooks/exhaustive-deps
